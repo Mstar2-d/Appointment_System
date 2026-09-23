@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+
+{% block title %}Mark Unavailable Time{% endblock %}
+
+{% block content %}
+<div class="auth-container" style="max-width: 700px;">
+    <div class="auth-card">
+        <h2>Mark Time as Unavailable</h2>
+        <p style="color: #666; text-align: center; margin-bottom: 1.5rem;">
+            You are <strong style="color:#11998e;">always available</strong> during 09:00 - 17:00 by default.<br>
+            Use this form only when you want to block specific times or days.
+        </p>
+        <form method="POST" action="{{ url_for('block_time') }}" id="blockForm">
+            <div class="form-group">
+                <label for="date">Date</label>
+                <input type="date" id="date" name="date" required>
+            </div>
+
+            <div class="form-group">
+                <label style="display: flex; align-items: center; cursor: pointer; font-weight: 600; color: #555; background: #fff3cd; padding: 1rem; border-radius: 8px; margin: 0;">
+                    <input type="checkbox" id="is_full_day" name="is_full_day" style="width: auto; margin-right: 0.8rem; width: 20px; height: 20px; cursor: pointer;" onchange="toggleTimeFields()">
+                    Block entire day (09:00 - 17:00)
+                </label>
+            </div>
+
+            <div id="timeFields">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="start_time">Start Time (Unavailable from)</label>
+                        <input type="time" id="start_time" name="start_time">
+                    </div>
+                    <div class="form-group">
+                        <label for="end_time">End Time (Unavailable until)</label>
+                        <input type="time" id="end_time" name="end_time">
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="reason">Reason (optional)</label>
+                <input type="text" id="reason" name="reason" placeholder="e.g. Lunch break, Meeting, Personal leave...">
+            </div>
+
+            <div style="background: #f8f9fa; padding: 1rem; border-radius: 8px; margin-bottom: 1.5rem;">
+                <p style="font-weight: 600; color: #555; margin-bottom: 0.3rem;">💡 How it works</p>
+                <ul style="color: #777; font-size: 0.9rem; margin: 0; padding-left: 1.2rem;">
+                    <li>Students will NOT see any available slots during your blocked times.</li>
+                    <li>Blocked times can be removed later if plans change.</li>
+                    <li>Existing appointments are never auto-cancelled when you block overlapping times.</li>
+                </ul>
+            </div>
+
+            <button type="submit" class="btn btn-danger" style="width: 100%; padding: 0.9rem; font-size: 1rem;">Mark as Unavailable</button>
+            <a href="{{ url_for('counselor_dashboard') }}" class="btn btn-secondary" style="width: 100%; text-align: center; margin-top: 0.7rem; display: block;">Back to Dashboard</a>
+        </form>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const today = new Date().toISOString().split('T')[0];
+    document.getElementById('date').min = today;
+    document.getElementById('date').value = today;
+    document.getElementById('start_time').value = '12:00';
+    document.getElementById('end_time').value = '13:00';
+    toggleTimeFields();
+});
+
+function toggleTimeFields() {
+    const cb = document.getElementById('is_full_day');
+    const fields = document.getElementById('timeFields');
+    const startTime = document.getElementById('start_time');
+    const endTime = document.getElementById('end_time');
+    if (cb.checked) {
+        fields.style.opacity = '0.5';
+        fields.style.pointerEvents = 'none';
+        startTime.required = false;
+        endTime.required = false;
+    } else {
+        fields.style.opacity = '1';
+        fields.style.pointerEvents = 'auto';
+        startTime.required = true;
+        endTime.required = true;
+    }
+}
+</script>
+{% endblock %}

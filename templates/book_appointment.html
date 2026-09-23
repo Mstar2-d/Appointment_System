@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+
+{% block title %}Book Appointment with {{ counselor.full_name }}{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div style="display: flex; align-items: center; gap: 1.5rem; margin-bottom: 2rem;">
+        <div class="counselor-avatar" style="width: 90px; height: 90px; font-size: 2.2rem; margin: 0;">
+            {{ counselor.full_name.split()[0][0] if counselor.full_name else '?' }}
+        </div>
+        <div>
+            <h2 style="border: none; padding: 0; margin-bottom: 0.3rem;">{{ counselor.full_name }}</h2>
+            {% if counselor.specialty %}
+                <p style="color: #667eea; font-weight: 600; margin-bottom: 0.3rem;">{{ counselor.specialty }}</p>
+            {% endif %}
+            {% if counselor.email %}
+                <p style="color: #666;">{{ counselor.email }}</p>
+            {% endif %}
+            <p style="color: #888; font-size: 0.9rem; margin-top: 0.3rem;">
+                ⏰ Working hours: {{ default_start }} - {{ default_end }} (30-min slots)
+            </p>
+        </div>
+    </div>
+
+    <h3 style="margin-bottom: 0.5rem; color: #444;">Select a Date</h3>
+    <div class="date-picker">
+        {% for d in dates %}
+            {% if d == selected_date %}
+                <span class="date-chip active">
+            {% else %}
+                <a href="{{ url_for('book_appointment', counselor_id=counselor.id, date=d.strftime('%Y-%m-%d')) }}" class="date-chip">
+            {% endif %}
+                <strong>{{ d.strftime('%a') }}</strong><br>
+                <small>{{ d.strftime('%b %d') }}</small>
+            {% if d == selected_date %}</span>{% else %}</a>{% endif %}
+        {% endfor %}
+    </div>
+
+    <form method="POST" action="{{ url_for('book_appointment', counselor_id=counselor.id, date=selected_date.strftime('%Y-%m-%d')) }}">
+        <h3 style="margin-bottom: 0.5rem; color: #444;">Available Time Slots</h3>
+        {% if available_slots %}
+            <div class="slots-grid">
+                {% for slot in available_slots %}
+                    <div class="slot-option">
+                        <input type="radio" id="slot_{{ loop.index }}" name="slot_key" value="{{ slot.key }}">
+                        <label for="slot_{{ loop.index }}">{{ slot.label }}</label>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty-state" style="padding: 2rem 1rem;">
+                <p>No available slots for this date.</p>
+                <p style="margin-top: 0.3rem; font-size: 0.95rem;">
+                    The counselor may be fully booked, or outside working hours.
+                </p>
+            </div>
+        {% endif %}
+
+        <div class="form-group" style="margin-top: 2rem;">
+            <label for="purpose">Purpose of Visit</label>
+            <textarea id="purpose" name="purpose" required placeholder="Please briefly describe what you would like to discuss..."></textarea>
+        </div>
+
+        <div style="display: flex; gap: 1rem;">
+            <button type="submit" class="btn btn-primary" style="flex: 1; padding: 0.9rem; font-size: 1rem;">
+                Confirm Booking
+            </button>
+            <a href="{{ url_for('student_dashboard') }}" class="btn btn-secondary" style="padding: 0.9rem 1.5rem;">
+                Cancel
+            </a>
+        </div>
+    </form>
+</div>
+{% endblock %}
