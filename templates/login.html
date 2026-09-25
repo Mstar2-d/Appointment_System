@@ -7,12 +7,15 @@
     <div class="auth-card">
         {% if counselor_access %}
             <h2>Counselor Login</h2>
-            <div style="text-align: center; margin-bottom: 1.5rem; padding: 0.6rem; background: #d4edda; border-radius: 8px; color: #155724; font-weight: 600; font-size: 0.9rem;">
+            <div class="mode-banner">
                 Counselor Login Mode Active
             </div>
         {% else %}
-            <h2>🎓 Student Login</h2>
+            <h2>Student Login</h2>
         {% endif %}
+        <p style="text-align: center; color: var(--text-secondary); margin-bottom: 2rem; font-size: 0.95rem;">
+            Welcome back. Please enter your credentials to continue.
+        </p>
         <form method="POST" action="{{ url_for('login') }}">
             <div class="form-group">
                 <label for="username">Username</label>
@@ -22,11 +25,11 @@
                 <label for="password">Password</label>
                 <input type="password" id="password" name="password" required placeholder="Enter your password">
             </div>
-            <button type="submit" class="btn btn-primary" style="width: 100%; padding: 0.9rem; font-size: 1rem;">
+            <button type="submit" class="btn btn-primary" style="width: 100%; padding: 1rem; font-size: 0.95rem;">
                 {% if counselor_access %}Counselor Login{% else %}Student Login{% endif %}
             </button>
         </form>
-        <div class="auth-link" style="margin-top: 1rem;">
+        <div class="auth-link" style="margin-top: 1.25rem;">
             <p><a href="{{ url_for('forgot_password') }}">Forgot Password?</a></p>
         </div>
         <div class="auth-link">

@@ -3,21 +3,24 @@
 {% block title %}Register{% endblock %}
 
 {% block content %}
-<div class="auth-container" style="max-width: 600px;">
+<div class="auth-container" style="max-width: 640px;">
     <div class="auth-card">
         {% if counselor_access %}
             <h2>Counselor Sign Up</h2>
-            <div style="text-align: center; margin-bottom: 1.5rem; padding: 0.8rem; background: #d4edda; border-radius: 8px; color: #155724; font-weight: 600;">
+            <div class="mode-banner">
                 Counselor Registration Mode
             </div>
             <input type="hidden" name="role" value="counselor">
         {% else %}
-            <h2>🎓 Student Sign Up</h2>
-            <div style="text-align: center; margin-bottom: 1.5rem; padding: 0.8rem; background: #f0f4ff; border-radius: 8px; color: #667eea; font-weight: 600;">
-                🎓 Student Registration
+            <h2>Student Sign Up</h2>
+            <div class="mode-banner" style="background: var(--info-bg); color: var(--info); border-color: rgba(43, 74, 107, 0.15);">
+                Student Registration
             </div>
             <input type="hidden" name="role" value="student">
         {% endif %}
+        <p style="text-align: center; color: var(--text-secondary); margin-bottom: 2rem; font-size: 0.95rem;">
+            Create your account to start booking appointments.
+        </p>
         <form method="POST" action="{{ url_for('register') }}" id="registerForm">
             <div class="form-row">
                 <div class="form-group">
@@ -60,7 +63,7 @@
                 <input type="password" id="password" name="password" required minlength="8" placeholder="At least 8 characters">
             </div>
 
-            <button type="submit" class="btn btn-primary" style="width: 100%; padding: 0.9rem; font-size: 1rem;">
+            <button type="submit" class="btn btn-primary" style="width: 100%; padding: 1rem; font-size: 0.95rem;">
                 {% if counselor_access %}Create Counselor Account{% else %}Create Student Account{% endif %}
             </button>
         </form>

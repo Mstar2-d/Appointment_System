@@ -242,6 +242,10 @@ def index():
 @app.route('/toggle-counselor-access', methods=['POST'])
 def toggle_counselor_access():
     session['counselor_access'] = not session.get('counselor_access', False)
+    if session['counselor_access']:
+        flash('Counselor mode enabled — use Counselor Login / Sign Up above.', 'info')
+    else:
+        flash('Switched back to Student mode.', 'info')
     return redirect(request.referrer or url_for('index'))
 
 
