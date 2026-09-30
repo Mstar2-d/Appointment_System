@@ -71,13 +71,51 @@
             e.preventDefault();
         });
     })();
+
+    (function() {
+        function dismissAlert(alert) {
+            if (!alert || !alert.classList.contains('alert-dismissible')) return;
+            if (alert.classList.contains('closing')) return;
+
+            alert.classList.add('closing');
+            var cleanupTimer = setTimeout(function() {
+                alert.classList.add('closed');
+                var removeTimer = setTimeout(function() {
+                    if (alert.parentNode) alert.parentNode.removeChild(alert);
+                }, 340);
+                if (alert.dataset) alert.dataset.__removeTimer = String(removeTimer);
+            }, 260);
+            if (alert.dataset) alert.dataset.__closeTimer = String(cleanupTimer);
+        }
+
+        document.addEventListener('click', function(e) {
+            var btn = e.target.closest ? e.target.closest('.alert-close') : null;
+            if (!btn) return;
+            var alert = btn.closest('.alert-dismissible');
+            dismissAlert(alert);
+        });
+
+        document.addEventListener('keydown', function(e) {
+            if (e.key !== 'Escape') return;
+            var alerts = document.querySelectorAll('.alert-dismissible:not(.closing)');
+            for (var i = 0; i < alerts.length; i++) dismissAlert(alerts[i]);
+        });
+    })();
     </script>
 
     <div class="flash-messages">
         {% with messages = get_flashed_messages(with_categories=true) %}
             {% if messages %}
                 {% for category, message in messages %}
-                    <div class="alert alert-{{ category }}">{{ message }}</div>
+                    <div class="alert alert-{{ category }} alert-dismissible" role="alert">
+                        <span class="alert-message">{{ message }}</span>
+                        <button type="button" class="alert-close" aria-label="Close" title="Dismiss">
+                            <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 14 14" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <line x1="1" y1="1" x2="13" y2="13"></line>
+                                <line x1="13" y1="1" x2="1" y2="13"></line>
+                            </svg>
+                        </button>
+                    </div>
                 {% endfor %}
             {% endif %}
         {% endwith %}

@@ -1,4 +1,5 @@
-from datetime import datetime, timedelta, time
+from datetime import datetime, timedelta, time, date
+from calendar import Calendar as _Calendar, MONDAY as _MONDAY
 from email.message import EmailMessage
 import os
 import secrets
@@ -95,6 +96,105 @@ DEFAULT_WORK_START = time(9, 0)
 DEFAULT_WORK_END = time(17, 0)
 DEFAULT_SLOT_MINUTES = 30
 
+CALENDAR_LOOKAHEAD_WEEKS = 12
+WEEKDAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
+WEEKDAY_NAMES_SHORT = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June',
+               'July', 'August', 'September', 'October', 'November', 'December']
+
+
+def is_weekday(d):
+    return d.weekday() < 5
+
+
+def next_weekday(from_date, allow_today=True):
+    d = from_date
+    if allow_today and is_weekday(d):
+        return d
+    if not allow_today:
+        d = d + timedelta(days=1)
+    while not is_weekday(d):
+        d = d + timedelta(days=1)
+    return d
+
+
+def generate_weekdays(from_date, count):
+    days = []
+    d = from_date
+    while len(days) < count:
+        if is_weekday(d):
+            days.append(d)
+        d = d + timedelta(days=1)
+    return days
+
+
+def add_months(d, months):
+    month = d.month - 1 + months
+    year = d.year + month // 12
+    month = month % 12 + 1
+    max_day_for_target = (date(year, month + 1, 1) - timedelta(days=1)).day if month < 12 else 31
+    day = min(d.day, max_day_for_target)
+    return date(year, month, day)
+
+
+def build_calendar_month(view_month, today, selected_date, counselor_id):
+    first_of_month = view_month.replace(day=1)
+    last_of_month = (first_of_month + timedelta(days=32)).replace(day=1) - timedelta(days=1)
+    min_date = next_weekday(today, allow_today=True)
+    max_date = today + timedelta(days=7 * CALENDAR_LOOKAHEAD_WEEKS)
+
+    cal = _Calendar(firstweekday=_MONDAY)
+    raw_weeks = cal.monthdatescalendar(view_month.year, view_month.month)
+    rows = []
+    for week in raw_weeks:
+        row = []
+        for d in week:
+            in_current_month = (first_of_month <= d <= last_of_month)
+            weekday_idx = d.weekday()
+            is_weekend = not is_weekday(d)
+            is_past = d < today
+            before_min = d < min_date
+            after_max = d > max_date
+            disabled = is_weekend or is_past or before_min or after_max or not in_current_month
+            is_selected = (d == selected_date) and in_current_month
+            is_today = (d == today) and in_current_month
+            has_slots = False
+            if in_current_month and is_weekday(d) and not before_min and not after_max:
+                try:
+                    slots = generate_available_slots(counselor_id, d)
+                    has_slots = len(slots) > 0
+                except Exception:
+                    has_slots = False
+            row.append({
+                'date': d,
+                'day': d.day,
+                'in_current_month': in_current_month,
+                'weekday_idx': weekday_idx,
+                'is_weekend': is_weekend,
+                'is_past': is_past,
+                'disabled': disabled,
+                'is_selected': is_selected,
+                'is_today': is_today,
+                'has_slots': has_slots,
+            })
+        rows.append(row)
+
+    prev_month = add_months(view_month, -1)
+    next_month = add_months(view_month, 1)
+
+    return {
+        'month_title': f"{MONTH_NAMES[view_month.month - 1]} {view_month.year}",
+        'weekday_headers': WEEKDAY_NAMES_SHORT,
+        'rows': rows,
+        'prev_month': prev_month,
+        'next_month': next_month,
+        'prev_disabled': (prev_month < today.replace(day=1) - timedelta(days=0)
+                          and (next_weekday(today, allow_today=True) >= first_of_month)),
+        'next_disabled': next_month > (add_months(today.replace(day=1), CALENDAR_LOOKAHEAD_WEEKS // 4 + 2)),
+        'min_date': min_date,
+        'max_date': max_date,
+    }
+
 
 class User(UserMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
@@ -170,6 +270,8 @@ def times_overlap(s1_start, s1_end, s2_start, s2_end):
 
 
 def generate_available_slots(counselor_id, date, slot_minutes=DEFAULT_SLOT_MINUTES):
+    if not is_weekday(date):
+        return []
     work_start_dt = datetime.combine(date, DEFAULT_WORK_START)
     work_end_dt = datetime.combine(date, DEFAULT_WORK_END)
     now = datetime.now()
@@ -539,9 +641,30 @@ def book_appointment(counselor_id):
 
     selected_date = request.args.get('date')
     if selected_date:
-        selected_date = datetime.strptime(selected_date, '%Y-%m-%d').date()
-    else:
+        try:
+            selected_date = datetime.strptime(selected_date, '%Y-%m-%d').date()
+        except ValueError:
+            selected_date = None
+    if not selected_date:
         selected_date = today
+
+    if not is_weekday(selected_date) or selected_date < today:
+        target = selected_date if selected_date >= today else today
+        normalized = next_weekday(target, allow_today=(selected_date >= today and is_weekday(selected_date)))
+        if normalized != selected_date:
+            return redirect(url_for('book_appointment', counselor_id=counselor_id, date=normalized.strftime('%Y-%m-%d')))
+        selected_date = normalized
+
+    view_month = None
+    raw_month = request.args.get('month')
+    if raw_month:
+        try:
+            yr, mo = raw_month.split('-')
+            view_month = date(int(yr), int(mo), 1)
+        except Exception:
+            view_month = None
+    if not view_month:
+        view_month = selected_date.replace(day=1)
 
     available_slots = generate_available_slots(counselor_id, selected_date)
 
@@ -594,15 +717,16 @@ def book_appointment(counselor_id):
         flash('Appointment booked successfully! Waiting for counselor approval.', 'success')
         return redirect(url_for('student_dashboard'))
 
-    dates = []
-    for i in range(14):
-        d = today + timedelta(days=i)
-        dates.append(d)
+    dates = generate_weekdays(today, 14)
+    calendar = build_calendar_month(view_month, today, selected_date, counselor_id)
     return render_template('book_appointment.html',
                            counselor=counselor,
                            available_slots=available_slots,
                            selected_date=selected_date,
                            dates=dates,
+                           calendar=calendar,
+                           view_month=view_month,
+                           weekday_names=WEEKDAY_NAMES,
                            default_start=DEFAULT_WORK_START.strftime('%H:%M'),
                            default_end=DEFAULT_WORK_END.strftime('%H:%M'))
 
